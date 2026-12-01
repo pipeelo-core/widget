@@ -39,6 +39,7 @@ export interface ChatMessage {
   kind: MessageKind;
   text: string | null;
   mediaUrl: string | null;
+  downloadUrl: string | null;
   items: ApiItem[] | null;
   link: ApiLink | null;
   selectedValue: string | null;
@@ -169,6 +170,7 @@ export function fromApi(item: ApiMessage): ChatMessage {
     kind: kindFromApi(item),
     text: item.text ?? null,
     mediaUrl: item.media_url ?? null,
+    downloadUrl: item.download_url ?? null,
     items: itemsFromApi(item.items),
     link: linkFromApi(item.link),
     selectedValue: typeof item.selected_value === 'string' ? item.selected_value : null,

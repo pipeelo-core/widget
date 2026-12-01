@@ -45,6 +45,7 @@ export interface ApiMessage {
   peaks?: number[] | null;
   reply_to?: ApiReplyTo | null;
   media_url: string | null;
+  download_url?: string | null;
   from: MessageFrom;
   created_at: string;
 }

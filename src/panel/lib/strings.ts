@@ -58,6 +58,7 @@ export const STR = {
   imageUnreadable: 'Não consegui ler essa foto. Tente tirar um print da tela ou enviar em JPG.',
   documentLabel: 'Documento',
   openFile: 'Abrir',
+  downloadFile: 'Baixar',
   imageAlt: 'Imagem enviada na conversa',
   videoUnsupported: 'Seu navegador não reproduz este vídeo.',
   loadingOlder: 'Carregando mensagens…',
