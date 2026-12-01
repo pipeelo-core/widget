@@ -24,6 +24,7 @@ function outgoing(id: string, fields: Partial<ChatMessage> & Pick<ChatMessage, '
     chatId: null,
     text: null,
     mediaUrl: null,
+    downloadUrl: null,
     items: null,
     link: null,
     selectedValue: null,

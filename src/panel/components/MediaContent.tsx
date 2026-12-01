@@ -124,6 +124,23 @@ export function MediaContent({
     );
   }
 
+  if (message.downloadUrl) {
+    return (
+      <div class="msg-doc">
+        <span class="msg-doc-icon" aria-hidden="true">
+          <DocIcon />
+        </span>
+        <span class="msg-doc-name">{documentName}</span>
+        <a class="msg-doc-open" href={url} target="_blank" rel="noopener noreferrer">
+          {STR.openFile}
+        </a>
+        <a class="msg-doc-open" href={message.downloadUrl} download={documentName}>
+          {STR.downloadFile}
+        </a>
+      </div>
+    );
+  }
+
   return (
     <a class="msg-doc" href={url} target="_blank" rel="noopener noreferrer">
       <span class="msg-doc-icon" aria-hidden="true">
