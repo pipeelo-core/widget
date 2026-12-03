@@ -78,6 +78,7 @@ export type MediaField = 'image' | 'audio' | 'video' | 'document';
 export interface SendOutcome {
   messageId: string | null;
   chatId: string | null;
+  aiReplying: boolean;
 }
 
 export interface PushSubscriptionPayload {

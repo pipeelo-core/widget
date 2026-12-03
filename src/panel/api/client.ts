@@ -53,7 +53,7 @@ export async function openChat(
   identifier: string,
   externalId: string,
   pushSupported: boolean
-): Promise<string | null> {
+): Promise<boolean> {
   const t = withTimeout(15000);
   try {
     const res = await fetch(endpoint('open', identifier), {
@@ -62,11 +62,11 @@ export async function openChat(
       body: JSON.stringify({ external_id: externalId, push_supported: pushSupported }),
       signal: t.signal,
     });
-    if (!res.ok) return null;
-    const body = (await res.json()) as { chat_id?: unknown };
-    return typeof body.chat_id === 'string' ? body.chat_id : null;
+    if (!res.ok) return false;
+    const body = (await res.json()) as { chat_id?: unknown; ai_replying?: unknown };
+    return typeof body.ai_replying === 'boolean' ? body.ai_replying : typeof body.chat_id === 'string';
   } catch {
-    return null;
+    return false;
   } finally {
     t.clear();
   }
@@ -104,14 +104,15 @@ export async function subscribePush(
 
 async function parseSendResponse(res: Response): Promise<SendOutcome> {
   if (res.status === 201) {
-    const body = (await res.json()) as { message_id?: unknown; chat_id?: unknown };
+    const body = (await res.json()) as { message_id?: unknown; chat_id?: unknown; ai_replying?: unknown };
     if (typeof body.message_id !== 'string') throw new Error('resposta 201 sem message_id');
     return {
       messageId: body.message_id,
       chatId: typeof body.chat_id === 'string' ? body.chat_id : null,
+      aiReplying: body.ai_replying === true,
     };
   }
-  if (res.ok) return { messageId: null, chatId: null };
+  if (res.ok) return { messageId: null, chatId: null, aiReplying: false };
   throw new Error(`send HTTP ${res.status}`);
 }
 

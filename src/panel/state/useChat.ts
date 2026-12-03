@@ -45,7 +45,7 @@ function outgoing(id: string, fields: Partial<ChatMessage> & Pick<ChatMessage, '
 
 const RECONNECT_REFETCH_MS = 2000;
 const TYPING_TTL_MS = 8000;
-const TYPING_HOLD_MS = 60000;
+const AWAIT_REPLY_MS = 30000;
 
 function isWatching(open: boolean): boolean {
   if (!open || document.visibilityState !== 'visible') return false;
@@ -56,6 +56,7 @@ export interface ChatController {
   state: ChatState;
   socketDown: boolean;
   typing: boolean;
+  awaitingReply: boolean;
   historyError: boolean;
   loadingOlder: boolean;
   identity: WidgetUser | null;
@@ -85,6 +86,7 @@ export function useChat(
   const [historyError, setHistoryError] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [typing, setTyping] = useState(false);
+  const [awaitingReply, setAwaitingReply] = useState(false);
   const [companyReplied, setCompanyReplied] = useState(false);
   const [syncTick, setSyncTick] = useState(0);
   const [replyToId, setReplyToId] = useState<string | null>(null);
@@ -98,7 +100,7 @@ export function useChat(
   const historyRequestRef = useRef(0);
   const refetchTimerRef = useRef<number | undefined>(undefined);
   const typingTimerRef = useRef<number | undefined>(undefined);
-  const typingHoldRef = useRef(false);
+  const awaitReplyTimerRef = useRef<number | undefined>(undefined);
 
   const hostUserRef = useRef<WidgetUser | null>(null);
   const formUserRef = useRef<WidgetUser | null>(null);
@@ -139,9 +141,16 @@ export function useChat(
   }, []);
 
   const clearTyping = useCallback(() => {
-    typingHoldRef.current = false;
     window.clearTimeout(typingTimerRef.current);
+    window.clearTimeout(awaitReplyTimerRef.current);
     setTyping(false);
+    setAwaitingReply(false);
+  }, []);
+
+  const awaitReply = useCallback(() => {
+    setAwaitingReply(true);
+    window.clearTimeout(awaitReplyTimerRef.current);
+    awaitReplyTimerRef.current = window.setTimeout(() => setAwaitingReply(false), AWAIT_REPLY_MS);
   }, []);
 
   const loadHistory = useCallback(() => {
@@ -157,7 +166,9 @@ export function useChat(
           chats: page.chats,
           nextCursor: page.next_cursor,
         });
+        const companyBefore = newestCompanyRef.current;
         trackUnread(page.data, live && first);
+        if (live && newestCompanyRef.current !== companyBefore) clearTyping();
         setHistoryError(false);
         const overlaps = page.data.some((item) => known.has(item.message_id));
         const olderCursor = page.next_cursor;
@@ -168,30 +179,23 @@ export function useChat(
       if (request !== historyRequestRef.current) return;
       if (!stateRef.current.historyLoaded) setHistoryError(true);
     });
-  }, [identifier, externalId, trackUnread]);
+  }, [identifier, externalId, trackUnread, clearTyping]);
 
   const loadHistoryRef = useRef(loadHistory);
   loadHistoryRef.current = loadHistory;
 
   useEffect(() => {
     let cancelled = false;
-    void openChat(identifier, externalId, isPushEligible()).then((chatId) => {
+    const companyBefore = newestCompanyRef.current;
+    void openChat(identifier, externalId, isPushEligible()).then((aiReplying) => {
       if (cancelled) return;
-      if (chatId) {
-        typingHoldRef.current = true;
-        setTyping(true);
-        window.clearTimeout(typingTimerRef.current);
-        typingTimerRef.current = window.setTimeout(() => {
-          typingHoldRef.current = false;
-          setTyping(false);
-        }, TYPING_HOLD_MS);
-      }
+      if (aiReplying && newestCompanyRef.current === companyBefore) awaitReply();
       loadHistory();
     });
     return () => {
       cancelled = true;
     };
-  }, [identifier, externalId, loadHistory]);
+  }, [identifier, externalId, loadHistory, awaitReply]);
 
   useEffect(() => {
     let socket: SocketHandle | null = null;
@@ -208,7 +212,6 @@ export function useChat(
         },
         onTyping: () => {
           setTyping(true);
-          if (typingHoldRef.current) return;
           window.clearTimeout(typingTimerRef.current);
           typingTimerRef.current = window.setTimeout(() => setTyping(false), TYPING_TTL_MS);
         },
@@ -244,6 +247,7 @@ export function useChat(
       cancelled = true;
       window.clearTimeout(refetchTimerRef.current);
       window.clearTimeout(typingTimerRef.current);
+      window.clearTimeout(awaitReplyTimerRef.current);
       socket?.destroy();
     };
   }, [identifier, externalId, trackUnread, clearTyping]);
@@ -325,6 +329,7 @@ export function useChat(
   const deliver = useCallback(
     (localId: string, request: () => Promise<SendOutcome>) => {
       const sentFrom = openChatId(stateRef.current);
+      const companyBefore = newestCompanyRef.current;
       request()
         .then((outcome) => {
           dispatch({
@@ -333,6 +338,7 @@ export function useChat(
             messageId: outcome.messageId ?? localId,
             chatId: outcome.chatId,
           });
+          if (outcome.aiReplying && newestCompanyRef.current === companyBefore) awaitReply();
           if (!sentFrom || !outcome.chatId || outcome.chatId === sentFrom) return;
           if (stateRef.current.chats.get(sentFrom)?.endedAt) return;
           dispatch({
@@ -345,7 +351,7 @@ export function useChat(
         })
         .catch(() => dispatch({ type: 'send/failed', localId }));
     },
-    [loadHistory]
+    [loadHistory, awaitReply]
   );
 
   const sendTextMessage = useCallback(
@@ -481,7 +487,8 @@ export function useChat(
   return {
     state,
     socketDown,
-    typing,
+    typing: typing || awaitingReply,
+    awaitingReply,
     historyError,
     loadingOlder,
     identity,

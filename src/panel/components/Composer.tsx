@@ -239,7 +239,7 @@ export function Composer(props: {
   const keepFocus = (event: Event) => event.preventDefault();
 
   const stage = async (picked: File) => {
-    if (props.disabled || recording) return;
+    if (recording) return;
     const request = ++stageRequestRef.current;
     const prep = await prepareImage(picked);
     if (request !== stageRequestRef.current) return;

@@ -273,8 +273,9 @@ export function App({ params }: { params: PanelParams }) {
             focusToken={focusToken}
             open={open}
             disabled={
-              view === 'boot' &&
-              (configLoading || missingPreChatFields(config, chat.identity).length > 0)
+              chat.awaitingReply ||
+              (view === 'boot' &&
+                (configLoading || missingPreChatFields(config, chat.identity).length > 0))
             }
           />
         </>
