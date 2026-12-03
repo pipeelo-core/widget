@@ -3,8 +3,9 @@ import type { WidgetUser } from '../../shared/protocol';
 import { uuidV4 } from '../../shared/uuid';
 import { fetchHistory, markRead, openChat, sendFile, sendLocation, sendText } from '../api/client';
 import type { ApiItem, ApiMessage, MediaField, SendOutcome } from '../api/types';
-import { postToLoader } from '../bridge';
+import { isEmbedded, postToLoader } from '../bridge';
 import { chime, previewOf } from '../lib/attention';
+import { finePointer } from '../lib/pointer';
 import { composeIdentity } from '../lib/pre-chat';
 import { isPushEligible } from '../push';
 import type { SocketHandle } from '../realtime/socket';
@@ -45,6 +46,11 @@ function outgoing(id: string, fields: Partial<ChatMessage> & Pick<ChatMessage, '
 const RECONNECT_REFETCH_MS = 2000;
 const TYPING_TTL_MS = 8000;
 const TYPING_HOLD_MS = 60000;
+
+function isWatching(open: boolean): boolean {
+  if (!open || document.visibilityState !== 'visible') return false;
+  return isEmbedded() || !finePointer() || document.hasFocus();
+}
 
 export interface ChatController {
   state: ChatState;
@@ -126,7 +132,7 @@ export function useChat(
       }
     }
     if (changed) setSyncTick((t) => t + 1);
-    if (live && fresh && !(openRef.current && document.visibilityState === 'visible')) {
+    if (live && fresh && !isWatching(openRef.current)) {
       chime();
       postToLoader({ __pipeelo: true, type: 'notify', text: previewOf(fresh) });
     }
@@ -243,13 +249,17 @@ export function useChat(
   }, [identifier, externalId, trackUnread, clearTyping]);
 
   useEffect(() => {
-    const onVisibility = () => setSyncTick((t) => t + 1);
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => document.removeEventListener('visibilitychange', onVisibility);
+    const resync = () => setSyncTick((t) => t + 1);
+    document.addEventListener('visibilitychange', resync);
+    window.addEventListener('focus', resync);
+    return () => {
+      document.removeEventListener('visibilitychange', resync);
+      window.removeEventListener('focus', resync);
+    };
   }, []);
 
   useEffect(() => {
-    if (openRef.current && document.visibilityState === 'visible') {
+    if (isWatching(openRef.current)) {
       const newest = newestCompanyRef.current;
       if (newest && newest.epoch > lastReadRef.current) {
         lastReadRef.current = newest.epoch;
