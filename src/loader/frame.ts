@@ -11,6 +11,7 @@ export interface FrameController {
   }): void;
   setOpen(open: boolean): void;
   setBackground(color: string): void;
+  setTitle(title: string): void;
   startViewportTracking(force?: boolean): void;
   stopViewportTracking(): void;
   destroy(): void;
@@ -20,6 +21,7 @@ export function createFrameController(panelBase: string, opts: { title: string }
   let iframe: HTMLIFrameElement | null = null;
   let stopTracking: (() => void) | null = null;
   let background: string | null = null;
+  let title = opts.title;
 
   return {
     exists: () => iframe !== null,
@@ -34,7 +36,7 @@ export function createFrameController(panelBase: string, opts: { title: string }
 
       iframe = document.createElement('iframe');
       iframe.className = 'pipeelo-frame';
-      iframe.title = opts.title;
+      iframe.title = title;
       iframe.setAttribute('allow', 'autoplay; clipboard-write; microphone; camera; geolocation');
       iframe.setAttribute('aria-hidden', 'true');
       if (background) iframe.style.background = background;
@@ -51,6 +53,11 @@ export function createFrameController(panelBase: string, opts: { title: string }
     setBackground(color) {
       background = color;
       if (iframe) iframe.style.background = color;
+    },
+
+    setTitle(value) {
+      title = value;
+      if (iframe) iframe.title = value;
     },
 
     startViewportTracking(force?: boolean) {

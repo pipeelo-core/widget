@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
-import { safeAccentColor, textColorOn } from '../shared/color';
+import { readableOn, safeAccentColor, textColorOn } from '../shared/color';
 import type { WidgetUser } from '../shared/protocol';
 import { normalizeTheme, prefersDarkNow, themeIsDark } from '../shared/theme';
 import { normalizeDisplayMode } from '../shared/widget-config';
@@ -110,17 +110,20 @@ export function App({ params }: { params: PanelParams }) {
     document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
   }, [dark]);
 
+  const brand = !config?.widget_color;
   const accent = safeAccentColor(config?.widget_color);
-  const onAccent = textColorOn(accent);
+  const onAccent = brand ? '#ffffff' : textColorOn(accent);
+  const primaryText = brand ? null : readableOn(accent, dark ? '#353535' : '#ffffff');
   const bubbleMine = mineBubbleColor(accent, dark);
   const onBubbleMine = textColorOn(bubbleMine);
   useEffect(() => {
     const style = document.documentElement.style;
     style.setProperty('--pip-primary', accent);
     style.setProperty('--pip-on-primary', onAccent);
+    style.setProperty('--pip-primary-text', primaryText);
     style.setProperty('--pip-bubble-mine', bubbleMine);
     style.setProperty('--pip-on-bubble-mine', onBubbleMine);
-  }, [accent, onAccent, bubbleMine, onBubbleMine]);
+  }, [accent, onAccent, primaryText, bubbleMine, onBubbleMine]);
 
   const fullscreen = config
     ? normalizeDisplayMode(config.display_mode) === 'fullscreen'
@@ -219,6 +222,20 @@ export function App({ params }: { params: PanelParams }) {
 
   const close = () => postToLoader({ __pipeelo: true, type: 'close' });
   const name = (config?.name ?? '').trim() || STR.brandFallback;
+  const logo = typeof config?.logo === 'string' ? config.logo.trim() : '';
+
+  useEffect(() => {
+    if (!config || isEmbedded()) return;
+    document.title = name;
+    if (!logo) return;
+    let icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    if (!icon) {
+      icon = document.createElement('link');
+      icon.rel = 'icon';
+      document.head.appendChild(icon);
+    }
+    icon.href = logo;
+  }, [config, name, logo]);
 
   const onReply = (id: string) => {
     chat.setReplyTo(id);
@@ -229,7 +246,8 @@ export function App({ params }: { params: PanelParams }) {
     <div class="panel">
       <Header
         name={name}
-        brandGradient={!config?.widget_color}
+        logo={logo}
+        brandGradient={brand}
         loading={configLoading && !config}
         showClose={!ownsScreen}
         onClose={close}

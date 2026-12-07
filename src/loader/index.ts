@@ -1,4 +1,4 @@
-import { safeAccentColor, textColorOn } from '../shared/color';
+import { readableOn, safeAccentColor, textColorOn } from '../shared/color';
 import { WIDGET_USER_FIELDS, type WidgetUser } from '../shared/protocol';
 import { normalizeTheme, prefersDarkNow, themeIsDark } from '../shared/theme';
 import { normalizeDisplayMode } from '../shared/widget-config';
@@ -182,6 +182,7 @@ function start(
     brandName = cfg.name || brandName;
     dark = themeIsDark(normalizeTheme(cfg.theme), prefersDarkNow());
     frame.setBackground(dark ? '#242424' : '#fff');
+    frame.setTitle('Chat — ' + brandName);
 
     if (displayMode === 'fullscreen') {
       fullscreen = true;
@@ -191,11 +192,15 @@ function start(
       return;
     }
 
+    const brand = !cfg.widget_color;
     const accent = safeAccentColor(cfg.widget_color);
-    launcher.setAppearance(accent, textColorOn(accent), !cfg.widget_color);
+    launcher.setAppearance(accent, brand ? '#fff' : textColorOn(accent), brand);
     const image = typeof cfg.launcher_image === 'string' ? cfg.launcher_image.trim() : '';
     if (image) launcher.setImage(image);
     launcher.mount();
+
+    const logo = typeof cfg.logo === 'string' ? cfg.logo.trim() : '';
+    teaser.setBrand(logo, brand ? '' : readableOn(accent, dark ? '#2b2b2b' : '#fff'));
 
     const previewText = typeof cfg.message_preview === 'string' ? cfg.message_preview.trim() : '';
     if (previewText && !session.isTeaserDismissed()) {

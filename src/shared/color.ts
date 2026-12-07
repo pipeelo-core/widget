@@ -21,10 +21,18 @@ export function relativeLuminance([r, g, b]: [number, number, number]): number {
   return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
 }
 
+function contrastRatio(a: string, b: string): number {
+  const x = relativeLuminance(parseHex(a) ?? [0, 0, 0]) + 0.05;
+  const y = relativeLuminance(parseHex(b) ?? [0, 0, 0]) + 0.05;
+  return Math.max(x, y) / Math.min(x, y);
+}
+
 export function textColorOn(background: string): string {
-  const rgb = parseHex(background);
-  if (!rgb) return '#ffffff';
-  return relativeLuminance(rgb) > 0.6 ? DARK_INK : '#ffffff';
+  return contrastRatio(DARK_INK, background) > contrastRatio('#ffffff', background) ? DARK_INK : '#ffffff';
+}
+
+export function readableOn(color: string, background: string): string {
+  return contrastRatio(color, background) >= 4.5 ? color : textColorOn(background);
 }
 
 export function safeAccentColor(input: string | null | undefined): string {

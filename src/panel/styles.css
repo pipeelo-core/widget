@@ -171,6 +171,18 @@ button {
   flex-shrink: 0;
 }
 
+.header-avatar--logo {
+  padding: 5px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.header-logo {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
 .header-meta {
   display: flex;
   flex-direction: column;
@@ -522,7 +534,7 @@ button {
 }
 
 .msg-row--theirs .msg-text a {
-  color: var(--pip-primary-dark);
+  color: var(--pip-primary-text, var(--pip-primary-dark));
 }
 
 .msg-text strong {
@@ -929,13 +941,13 @@ button.reply-quote {
 @media (hover: hover) {
   .list-error button:hover {
     border-color: var(--pip-primary);
-    color: var(--pip-primary-dark);
+    color: var(--pip-primary-text, var(--pip-primary-dark));
   }
 }
 
 .list-error button:active {
   border-color: var(--pip-primary);
-  color: var(--pip-primary-dark);
+  color: var(--pip-primary-text, var(--pip-primary-dark));
 }
 
 .conv-new {
@@ -1604,7 +1616,7 @@ a:focus-visible {
   border: 1px solid var(--pip-primary);
   border-radius: 999px;
   background: var(--pip-surface);
-  color: var(--pip-primary);
+  color: var(--pip-primary-text, var(--pip-primary));
   font: 500 var(--pip-fs-btn) / 1.3 var(--pip-font);
   text-decoration: none;
   cursor: pointer;
@@ -2211,7 +2223,7 @@ a:focus-visible {
   border: 2px dashed var(--pip-primary);
   border-radius: 14px;
   background: rgba(255, 255, 255, 0.85);
-  color: var(--pip-primary);
+  color: var(--pip-primary-text, var(--pip-primary));
   font: 600 var(--pip-fs-small) / 1.3 var(--pip-font);
   pointer-events: none;
 }

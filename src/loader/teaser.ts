@@ -1,10 +1,13 @@
 export interface Teaser {
   show(name: string, text: string, dark: boolean): void;
   hide(dismiss: boolean): void;
+  setBrand(logo: string, color: string): void;
 }
 
 export function createTeaser(handlers: { onOpen(): void; onDismiss(): void }): Teaser {
   let root: HTMLDivElement | null = null;
+  let brandLogo = '';
+  let brandColor = '';
 
   function hide(dismiss: boolean): void {
     if (dismiss) handlers.onDismiss();
@@ -24,16 +27,32 @@ export function createTeaser(handlers: { onOpen(): void; onDismiss(): void }): T
       card.className = 'pipeelo-teaser-card';
       card.setAttribute('aria-label', 'Abrir chat: ' + text);
 
+      if (brandLogo) {
+        const logo = document.createElement('span');
+        logo.className = 'pipeelo-teaser-logo';
+        const image = document.createElement('img');
+        image.alt = '';
+        image.addEventListener('error', () => logo.remove());
+        image.src = brandLogo;
+        logo.appendChild(image);
+        card.appendChild(logo);
+      }
+
+      const content = document.createElement('span');
+      content.className = 'pipeelo-teaser-content';
+
       const title = document.createElement('strong');
       title.className = 'pipeelo-teaser-name';
       title.textContent = name;
+      title.style.color = brandColor;
 
       const body = document.createElement('span');
       body.className = 'pipeelo-teaser-text';
       body.textContent = text;
 
-      card.appendChild(title);
-      card.appendChild(body);
+      content.appendChild(title);
+      content.appendChild(body);
+      card.appendChild(content);
       card.addEventListener('click', () => handlers.onOpen());
 
       const close = document.createElement('button');
@@ -51,5 +70,9 @@ export function createTeaser(handlers: { onOpen(): void; onDismiss(): void }): T
       requestAnimationFrame(() => root && root.classList.add('pipeelo-in'));
     },
     hide,
+    setBrand(logo, color) {
+      brandLogo = logo;
+      brandColor = color;
+    },
   };
 }

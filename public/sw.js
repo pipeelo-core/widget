@@ -12,6 +12,7 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.registration.showNotification(data.title || 'Chat', {
       body: data.body || '',
+      icon: data.icon || undefined,
       tag: data.tag || 'pipeelo-chat',
       renotify: true,
       data: { url: data.url || null },

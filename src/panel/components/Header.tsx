@@ -1,4 +1,4 @@
-import { useRef } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import { STR } from '../lib/strings';
 import { CloseIcon } from './icons';
 
@@ -40,6 +40,7 @@ function usePointerAction(action: () => void) {
 
 export function Header(props: {
   name: string;
+  logo: string;
   brandGradient: boolean;
   loading: boolean;
   showClose: boolean;
@@ -47,11 +48,17 @@ export function Header(props: {
 }) {
   const initial = (props.name.trim().charAt(0) || 'P').toUpperCase();
   const closeAction = usePointerAction(props.onClose);
+  const [failedLogo, setFailedLogo] = useState('');
+  const logo = props.logo === failedLogo ? '' : props.logo;
 
   return (
     <header class={'header' + (props.brandGradient ? ' header--brand' : '')}>
-      <span class="header-avatar" aria-hidden="true">
-        {initial}
+      <span class={'header-avatar' + (logo ? ' header-avatar--logo' : '')} aria-hidden="true">
+        {logo ? (
+          <img class="header-logo" src={logo} alt="" onError={() => setFailedLogo(logo)} />
+        ) : (
+          !props.loading && initial
+        )}
       </span>
       <div class="header-meta">
         {props.loading ? (

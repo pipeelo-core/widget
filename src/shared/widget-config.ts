@@ -7,6 +7,7 @@ export interface WidgetConfig {
   display_mode?: string | null;
   pre_chat_form?: { fields?: string[] | null } | null;
   launcher_image?: string | null;
+  logo?: string | null;
   push_public_key?: string | null;
 }
 
