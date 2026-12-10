@@ -1,3 +1,4 @@
+import type { Ref } from 'preact';
 import { useRef, useState } from 'preact/hooks';
 import { STR } from '../lib/strings';
 import { CloseIcon } from './icons';
@@ -43,6 +44,9 @@ export function Header(props: {
   logo: string;
   brandGradient: boolean;
   loading: boolean;
+  showEnd: boolean;
+  onEnd(): void;
+  endRef: Ref<HTMLButtonElement>;
   showClose: boolean;
   onClose(): void;
 }) {
@@ -67,6 +71,18 @@ export function Header(props: {
           <span class="header-name">{props.name}</span>
         )}
       </div>
+      {props.showEnd && (
+        <button
+          type="button"
+          class="header-end"
+          aria-label={STR.endChatLabel}
+          aria-haspopup="dialog"
+          ref={props.endRef}
+          onClick={props.onEnd}
+        >
+          {STR.endChat}
+        </button>
+      )}
       {props.showClose && (
         <button type="button" class="header-close" aria-label={STR.close} {...closeAction}>
           <ChevronIcon />

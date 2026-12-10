@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
 import type { WidgetUser } from '../../shared/protocol';
 import { uuidV4 } from '../../shared/uuid';
-import { fetchHistory, markRead, openChat, sendFile, sendLocation, sendText } from '../api/client';
+import { closeChat, fetchHistory, markRead, openChat, sendFile, sendLocation, sendText } from '../api/client';
 import type { ApiItem, ApiMessage, MediaField, SendOutcome } from '../api/types';
 import { isEmbedded, postToLoader } from '../bridge';
 import { chime, previewOf } from '../lib/attention';
@@ -68,6 +68,7 @@ export interface ChatController {
   sendLocationMessage(latitude: number, longitude: number): void;
   selectOption(messageId: string, item: ApiItem): void;
   retry(localId: string): void;
+  endChat(chatId: string): Promise<'closed' | 'disabled' | 'failed'>;
   loadOlder(): void;
   reveal(): void;
   refreshHistory(): void;
@@ -461,6 +462,23 @@ export function useChat(
     [identifier, externalId, deliver]
   );
 
+  const endChat = useCallback(
+    (chatId: string) =>
+      closeChat(identifier, externalId, chatId).then((closed) => {
+        if (closed === null) return 'failed' as const;
+        if (closed === 'disabled') return 'disabled' as const;
+        clearTyping();
+        dispatch({
+          type: 'chat/closed',
+          chatId: closed.chat_id,
+          endedAt: closed.ended_at ?? new Date().toISOString(),
+          protocol: closed.protocol,
+        });
+        return 'closed' as const;
+      }),
+    [identifier, externalId, clearTyping]
+  );
+
   const loadOlder = useCallback(() => {
     const cursor = stateRef.current.nextCursor;
     if (!cursor || loadingOlderRef.current) return;
@@ -500,6 +518,7 @@ export function useChat(
     sendLocationMessage,
     selectOption,
     retry,
+    endChat,
     loadOlder,
     reveal,
     refreshHistory: loadHistory,

@@ -1,6 +1,13 @@
 import type { WidgetUser } from '../../shared/protocol';
 import { ENV } from '../env';
-import type { HistoryPage, MediaField, PushSubscriptionPayload, SendOutcome, WidgetConfig } from './types';
+import type {
+  ChatClosedEvent,
+  HistoryPage,
+  MediaField,
+  PushSubscriptionPayload,
+  SendOutcome,
+  WidgetConfig,
+} from './types';
 
 function endpoint(path: string, identifier: string): string {
   return `${ENV.apiUrl}/website-channel/${path}/${encodeURIComponent(identifier)}`;
@@ -67,6 +74,34 @@ export async function openChat(
     return typeof body.ai_replying === 'boolean' ? body.ai_replying : typeof body.chat_id === 'string';
   } catch {
     return false;
+  } finally {
+    t.clear();
+  }
+}
+
+export async function closeChat(
+  identifier: string,
+  externalId: string,
+  chatId: string
+): Promise<ChatClosedEvent | 'disabled' | null> {
+  const t = withTimeout(15000);
+  try {
+    const res = await fetch(endpoint('close', identifier), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ external_id: externalId, chat_id: chatId }),
+      signal: t.signal,
+    });
+    if (res.status === 403) return 'disabled';
+    if (!res.ok) return null;
+    const body = (await res.json()) as { ended_at?: unknown; protocol?: unknown };
+    return {
+      chat_id: chatId,
+      ended_at: typeof body.ended_at === 'string' ? body.ended_at : null,
+      protocol: typeof body.protocol === 'string' ? body.protocol : null,
+    };
+  } catch {
+    return null;
   } finally {
     t.clear();
   }

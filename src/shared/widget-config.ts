@@ -8,6 +8,7 @@ export interface WidgetConfig {
   pre_chat_form?: { fields?: string[] | null } | null;
   launcher_image?: string | null;
   logo?: string | null;
+  customer_can_close?: boolean | null;
   push_public_key?: string | null;
 }
 

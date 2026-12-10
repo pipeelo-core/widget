@@ -245,6 +245,28 @@ button {
   display: none;
 }
 
+.header-end {
+  height: var(--pip-close);
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  color: inherit;
+  font: 600 var(--pip-fs-btn) / 1 var(--pip-font);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+@media (hover: hover) {
+  .header-end:hover {
+    background: rgba(255, 255, 255, 0.26);
+  }
+}
+
+.header-end:active {
+  background: rgba(255, 255, 255, 0.26);
+}
+
 .conn-banner {
   padding: 5px 12px;
   text-align: center;
@@ -1424,7 +1446,8 @@ a:focus-visible {
   outline-offset: 2px;
 }
 
-.header-close:focus-visible {
+.header-close:focus-visible,
+.header-end:focus-visible {
   outline-color: currentColor;
 }
 
@@ -1797,6 +1820,72 @@ a:focus-visible {
 .sheet-row-icon svg {
   width: var(--pip-icon-sheet);
   height: var(--pip-icon-sheet);
+}
+
+.end-chat {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 6px 16px 8px;
+  text-align: left;
+}
+
+.end-chat-text {
+  margin: 0;
+  font: 400 var(--pip-fs-small) / 1.45 var(--pip-font);
+  color: var(--pip-text);
+}
+
+.end-chat-hint,
+.end-chat-error {
+  margin: 0;
+  font: 400 var(--pip-fs-composer-error) / 1.4 var(--pip-font);
+}
+
+.end-chat-hint {
+  color: var(--pip-text-soft);
+}
+
+.end-chat-error {
+  color: var(--pip-negative);
+}
+
+.end-chat-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.end-chat-actions button {
+  min-height: var(--pip-ctl);
+  padding: 0 18px;
+  border-radius: 999px;
+  font: 600 var(--pip-fs-btn) / 1 var(--pip-font);
+  cursor: pointer;
+}
+
+.end-chat-cancel {
+  border: 1px solid var(--pip-border);
+  background: none;
+  color: var(--pip-text-strong);
+}
+
+@media (hover: hover) {
+  .end-chat-cancel:hover {
+    background: var(--pip-bubble-company);
+  }
+}
+
+.end-chat-confirm {
+  border: 0;
+  background: var(--pip-primary);
+  color: var(--pip-on-primary);
+}
+
+.end-chat-confirm[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: default;
 }
 
 @keyframes pip-sheet-up {

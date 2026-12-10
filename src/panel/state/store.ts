@@ -281,6 +281,13 @@ export function openChatId(state: ChatState): string | null {
   return newest !== null && isOpen(state.chats, newest) ? newest : null;
 }
 
+export function hasPendingSend(state: ChatState): boolean {
+  for (const message of state.byId.values()) {
+    if (message.status === 'sending') return true;
+  }
+  return false;
+}
+
 export function canReply(message: ChatMessage, openId: string | null): boolean {
   return openId !== null && message.chatId === openId && message.status === 'sent' && message.kind !== 'reaction';
 }

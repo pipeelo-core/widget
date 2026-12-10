@@ -113,6 +113,14 @@ export const STR = {
   unsupported: 'Mensagem não suportada neste canal',
   pushInvite: 'Quer um aviso quando a gente responder?',
   pushEnable: 'Quero sim',
+  endChat: 'Encerrar',
+  endChatLabel: 'Encerrar conversa',
+  endChatTitle: 'Encerrar a conversa?',
+  endChatText: 'Se precisar de algo depois, é só mandar uma nova mensagem.',
+  endChatPending: 'Espere sua mensagem terminar de enviar.',
+  endChatCancel: 'Cancelar',
+  endChatBusy: 'Encerrando…',
+  endChatFailed: 'Não foi possível encerrar. Tente de novo.',
 };
 
 export const MEDIA_LABELS: Record<string, string> = {

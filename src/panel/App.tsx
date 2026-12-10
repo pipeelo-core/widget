@@ -7,6 +7,7 @@ import { fetchConfig } from './api/client';
 import type { WidgetConfig } from './api/types';
 import { initPanelBridge, isEmbedded, postToLoader } from './bridge';
 import { Composer } from './components/Composer';
+import { EndChatSheet } from './components/EndChatSheet';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { MessageList } from './components/MessageList';
@@ -17,6 +18,7 @@ import { dismissKeyboardOnTapOutside } from './lib/keyboard';
 import { missingPreChatFields } from './lib/pre-chat';
 import { STR } from './lib/strings';
 import { dismissPush, enablePush, ensureSubscribed, isPushDismissed, isPushEligible, syncPush } from './push';
+import { hasPendingSend, openChatId } from './state/store';
 import { useChat } from './state/useChat';
 import { draggingFiles } from './state/useFileDrop';
 
@@ -242,6 +244,32 @@ export function App({ params }: { params: PanelParams }) {
     setFocusToken((t) => t + 1);
   };
 
+  const [endFor, setEndFor] = useState<string | null>(null);
+  const [endBlocked, setEndBlocked] = useState(false);
+  const endRef = useRef<HTMLButtonElement>(null);
+  const openId = openChatId(chat.state);
+  const canEnd =
+    config?.customer_can_close === true && !endBlocked && view === 'thread' && openId !== null;
+  const endingId = canEnd && endFor === openId ? endFor : null;
+
+  useEffect(() => {
+    if (endFor !== null && (!open || endingId === null)) setEndFor(null);
+  }, [open, endFor, endingId]);
+
+  const cancelEnd = () => {
+    setEndFor(null);
+    endRef.current?.focus();
+  };
+
+  const confirmEnd = (chatId: string) =>
+    chat.endChat(chatId).then((result) => {
+      if (result === 'failed') return false;
+      if (result === 'disabled') setEndBlocked(true);
+      else setFocusToken((t) => t + 1);
+      setEndFor(null);
+      return true;
+    });
+
   return (
     <div class="panel">
       <Header
@@ -249,6 +277,9 @@ export function App({ params }: { params: PanelParams }) {
         logo={logo}
         brandGradient={brand}
         loading={configLoading && !config}
+        showEnd={canEnd}
+        onEnd={() => setEndFor(openId)}
+        endRef={endRef}
         showClose={!ownsScreen}
         onClose={close}
       />
@@ -300,6 +331,14 @@ export function App({ params }: { params: PanelParams }) {
       )}
 
       {!ownsScreen && <Footer />}
+
+      {endingId !== null && (
+        <EndChatSheet
+          pending={hasPendingSend(chat.state)}
+          onConfirm={() => confirmEnd(endingId)}
+          onCancel={cancelEnd}
+        />
+      )}
     </div>
   );
 }
