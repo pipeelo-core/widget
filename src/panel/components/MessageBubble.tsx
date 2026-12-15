@@ -69,7 +69,8 @@ export function MessageBubble(props: {
   const emojiOnly = message.kind === 'text' && !replyTo && isEmojiOnly(message.text ?? '');
   const hasMedia = Boolean(message.mediaUrl);
   const framed = hasMedia && (message.kind === 'image' || message.kind === 'video');
-  const captioned = framed && Boolean(message.text?.trim());
+  const isDocument = hasMedia && message.kind === 'document';
+  const captioned = (framed || isDocument) && Boolean(message.text?.trim());
   const blocks = textual || captioned ? parseMessage(message.text ?? '') : [];
   const hasList = blocks.some((block) => block.kind === 'list');
   const overlay = framed && message.kind === 'image' && !captioned;
@@ -118,7 +119,7 @@ export function MessageBubble(props: {
         )}
         {message.status === 'sending' && framed && <span class="msg-spinner" aria-hidden="true" />}
         {captioned ? (
-          <div class="msg-caption">
+          <div class={'msg-caption' + (isDocument ? ' msg-caption--doc' : '')}>
             <RichText blocks={blocks} />
             {meta}
           </div>

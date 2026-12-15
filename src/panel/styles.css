@@ -632,6 +632,10 @@ button {
   padding: 4px 7px 5px;
 }
 
+.msg-caption--doc {
+  width: auto;
+}
+
 .msg-bubble--panel {
   padding: var(--pip-bubble-pad-panel);
   border-radius: var(--pip-bubble-media-radius);
