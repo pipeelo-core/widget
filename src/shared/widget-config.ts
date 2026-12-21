@@ -10,6 +10,8 @@ export interface WidgetConfig {
   logo?: string | null;
   customer_can_close?: boolean | null;
   push_public_key?: string | null;
+  show_ai?: boolean | null;
+  ai_name?: string | null;
 }
 
 export type DisplayMode = 'floating' | 'fullscreen';

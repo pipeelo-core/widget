@@ -10,7 +10,7 @@ export function createSocket(opts: {
   identifier: string;
   externalId: string;
   onMessage(item: ApiMessage): void;
-  onTyping(chatId: string): void;
+  onTyping(author: unknown, expiresIn: unknown): void;
   onChatClosed(event: ChatClosedEvent): void;
   onState(current: string, hadConnected: boolean): void;
 }): SocketHandle {
@@ -37,9 +37,9 @@ export function createSocket(opts: {
   });
   channel.bind('website-channel.typing', (payload: unknown) => {
     if (payload === null || typeof payload !== 'object') return;
-    const data = payload as { chat_id?: unknown };
+    const data = payload as { chat_id?: unknown; author?: unknown; expires_in?: unknown };
     if (typeof data.chat_id !== 'string') return;
-    opts.onTyping(data.chat_id);
+    opts.onTyping(data.author, data.expires_in);
   });
   channel.bind('website-channel.chat-closed', (payload: unknown) => {
     if (payload === null || typeof payload !== 'object') return;

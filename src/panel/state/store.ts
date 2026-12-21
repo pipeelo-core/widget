@@ -1,4 +1,4 @@
-import type { ApiContact, ApiItem, ApiLink, ApiMessage, ChatSummary } from '../api/types';
+import type { ApiAuthor, ApiContact, ApiItem, ApiLink, ApiMessage, ChatSummary } from '../api/types';
 import { PEAK_COUNT } from '../lib/wave';
 
 export type SendStatus = 'sending' | 'sent' | 'failed';
@@ -50,6 +50,7 @@ export interface ChatMessage {
   filename: string | null;
   peaks: number[] | null;
   replyTo: ReplyTo | null;
+  author: ApiAuthor | null;
   from: 'company' | 'customer';
   createdAt: string;
   status: SendStatus;
@@ -153,6 +154,14 @@ function replyToFromApi(raw: ApiMessage['reply_to']): ReplyTo | null {
   };
 }
 
+export function authorFromApi(raw: unknown): ApiAuthor | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const { type, name } = raw as { type?: unknown; name?: unknown };
+  const trimmed = typeof name === 'string' ? name.trim() : '';
+  if (!trimmed || (type !== 'ai' && type !== 'attendant' && type !== 'company')) return null;
+  return { type, name: trimmed };
+}
+
 function pixFromApi(item: ApiMessage): PixDetails | null {
   if ((item.type || '').toLowerCase() !== 'order_details') return null;
   if (typeof item.code !== 'string' || !item.code) return null;
@@ -181,6 +190,7 @@ export function fromApi(item: ApiMessage): ChatMessage {
     filename: typeof item.filename === 'string' && item.filename ? item.filename : null,
     peaks: peaksFromApi(item.peaks),
     replyTo: replyToFromApi(item.reply_to),
+    author: item.from === 'company' ? authorFromApi(item.author) : null,
     from: item.from === 'company' ? 'company' : 'customer',
     createdAt: item.created_at,
     status: 'sent',

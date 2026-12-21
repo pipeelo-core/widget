@@ -1,4 +1,4 @@
-import type { ApiItem } from '../api/types';
+import type { ApiAuthor, ApiItem } from '../api/types';
 import { isEmojiOnly, parseMessage, type Block } from '../lib/format';
 import { STR } from '../lib/strings';
 import { formatTime } from '../lib/time';
@@ -44,6 +44,28 @@ function TextualContent({ message, blocks }: { message: ChatMessage; blocks: Blo
   if (message.kind === 'reaction') return <>{STR.reactedWith(message.emoji ?? '')}</>;
   if (message.kind === 'unsupported') return <span class="msg-unsupported">{STR.unsupported}</span>;
   return <RichText blocks={blocks} />;
+}
+
+export function AuthorLabel({ author }: { author: ApiAuthor }) {
+  return (
+    <div class="msg-author">
+      <span class="msg-author-name">{author.name}</span>
+      {author.type === 'ai' && (
+        <>
+          <span class="msg-author-ai" aria-hidden="true">
+            {STR.aiBadge}
+          </span>
+          <span class="sr-only">{STR.aiAuthor}</span>
+        </>
+      )}
+      {author.type === 'attendant' && (
+        <span class="msg-author-role">
+          <span aria-hidden="true">· </span>
+          {STR.attendant}
+        </span>
+      )}
+    </div>
+  );
 }
 
 export function MessageBubble(props: {
@@ -101,6 +123,7 @@ export function MessageBubble(props: {
 
   return (
     <div class={rowClass} data-id={message.id} data-reply={props.onReply ? '' : undefined}>
+      {props.first && message.author && <AuthorLabel author={message.author} />}
       <div class={bubbleClass}>
         {replyTo && (
           <ReplyQuote

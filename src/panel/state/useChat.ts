@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'p
 import type { WidgetUser } from '../../shared/protocol';
 import { uuidV4 } from '../../shared/uuid';
 import { closeChat, fetchHistory, markRead, openChat, sendFile, sendLocation, sendText } from '../api/client';
-import type { ApiItem, ApiMessage, MediaField, SendOutcome } from '../api/types';
+import type { ApiAuthor, ApiItem, ApiMessage, MediaField, SendOutcome } from '../api/types';
 import { isEmbedded, postToLoader } from '../bridge';
 import { chime, previewOf } from '../lib/attention';
 import { finePointer } from '../lib/pointer';
@@ -10,6 +10,7 @@ import { composeIdentity } from '../lib/pre-chat';
 import { isPushEligible } from '../push';
 import type { SocketHandle } from '../realtime/socket';
 import {
+  authorFromApi,
   chatReducer,
   initialChatState,
   openChatId,
@@ -36,6 +37,7 @@ function outgoing(id: string, fields: Partial<ChatMessage> & Pick<ChatMessage, '
     filename: null,
     peaks: null,
     replyTo: null,
+    author: null,
     from: 'customer',
     createdAt: new Date().toISOString(),
     status: 'sending',
@@ -56,6 +58,7 @@ export interface ChatController {
   state: ChatState;
   socketDown: boolean;
   typing: boolean;
+  typingAuthor: ApiAuthor | null;
   awaitingReply: boolean;
   historyError: boolean;
   loadingOlder: boolean;
@@ -86,7 +89,7 @@ export function useChat(
   const [socketDown, setSocketDown] = useState(false);
   const [historyError, setHistoryError] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
-  const [typing, setTyping] = useState(false);
+  const [typing, setTyping] = useState<{ author: ApiAuthor | null } | null>(null);
   const [awaitingReply, setAwaitingReply] = useState(false);
   const [companyReplied, setCompanyReplied] = useState(false);
   const [syncTick, setSyncTick] = useState(0);
@@ -144,7 +147,7 @@ export function useChat(
   const clearTyping = useCallback(() => {
     window.clearTimeout(typingTimerRef.current);
     window.clearTimeout(awaitReplyTimerRef.current);
-    setTyping(false);
+    setTyping(null);
     setAwaitingReply(false);
   }, []);
 
@@ -211,10 +214,14 @@ export function useChat(
           if (item.from === 'company') clearTyping();
           dispatch({ type: 'socket/received', item });
         },
-        onTyping: () => {
-          setTyping(true);
+        onTyping: (author, expiresIn) => {
+          const ttl =
+            typeof expiresIn === 'number' && expiresIn > 0
+              ? Math.min(expiresIn * 1000, AWAIT_REPLY_MS)
+              : TYPING_TTL_MS;
+          setTyping({ author: authorFromApi(author) });
           window.clearTimeout(typingTimerRef.current);
-          typingTimerRef.current = window.setTimeout(() => setTyping(false), TYPING_TTL_MS);
+          typingTimerRef.current = window.setTimeout(() => setTyping(null), ttl);
         },
         onChatClosed: (event) => {
           clearTyping();
@@ -505,7 +512,8 @@ export function useChat(
   return {
     state,
     socketDown,
-    typing: typing || awaitingReply,
+    typing: typing !== null || awaitingReply,
+    typingAuthor: typing?.author ?? null,
     awaitingReply,
     historyError,
     loadingOlder,

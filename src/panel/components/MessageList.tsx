@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'preact/hooks';
-import type { ApiItem } from '../api/types';
+import type { ApiAuthor, ApiItem } from '../api/types';
 import { parseMessage } from '../lib/format';
 import { STR } from '../lib/strings';
 import { dayKey, formatDayLabel } from '../lib/time';
@@ -13,7 +13,7 @@ import {
 } from '../state/store';
 import { useSwipeReply } from '../state/useSwipeReply';
 import { ClosedNotice } from './ClosedNotice';
-import { MessageBubble } from './MessageBubble';
+import { AuthorLabel, MessageBubble } from './MessageBubble';
 import { RichText } from './RichText';
 
 type Row =
@@ -64,6 +64,8 @@ function buildSections(state: ChatState, visible: string[]): DaySection[] {
       previous !== null &&
       !closedBefore &&
       previous.from === message.from &&
+      previous.author?.type === message.author?.type &&
+      previous.author?.name === message.author?.name &&
       dayKey(previous.createdAt) === key &&
       (message.chatId === null || previous.chatId === null || previous.chatId === message.chatId) &&
       (Date.parse(message.createdAt) || 0) - (Date.parse(previous.createdAt) || 0) < GROUP_WINDOW_MS;
@@ -85,6 +87,7 @@ export function MessageList(props: {
   state: ChatState;
   open: boolean;
   typing: boolean;
+  typingAuthor: ApiAuthor | null;
   welcome: string | null;
   historyError: boolean;
   loadingOlder: boolean;
@@ -172,7 +175,7 @@ export function MessageList(props: {
     } else if (atBottomRef.current) {
       el.scrollTop = el.scrollHeight;
     }
-  }, [visible, props.typing, props.loadingOlder]);
+  }, [visible, props.typing, props.typingAuthor?.name, props.loadingOlder]);
 
   useEffect(() => {
     if (!props.loadingOlder) anchorRef.current = null;
@@ -286,7 +289,12 @@ export function MessageList(props: {
       {props.typing && (
         <div class="day-section">
           <div class="msg-row msg-row--theirs msg-row--first msg-row--last">
-            <div class="msg-bubble msg-bubble--typing" role="status" aria-label={STR.typing}>
+            {props.typingAuthor && <AuthorLabel author={props.typingAuthor} />}
+            <div
+              class="msg-bubble msg-bubble--typing"
+              role="status"
+              aria-label={props.typingAuthor ? STR.typingBy(props.typingAuthor.name) : STR.typing}
+            >
               <span class="typing-dots" aria-hidden="true">
                 <span />
                 <span />

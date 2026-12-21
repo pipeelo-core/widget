@@ -18,7 +18,7 @@ import { dismissKeyboardOnTapOutside } from './lib/keyboard';
 import { missingPreChatFields } from './lib/pre-chat';
 import { STR } from './lib/strings';
 import { dismissPush, enablePush, ensureSubscribed, isPushDismissed, isPushEligible, syncPush } from './push';
-import { hasPendingSend, openChatId } from './state/store';
+import { authorFromApi, hasPendingSend, openChatId } from './state/store';
 import { useChat } from './state/useChat';
 import { draggingFiles } from './state/useFileDrop';
 
@@ -225,6 +225,7 @@ export function App({ params }: { params: PanelParams }) {
   const close = () => postToLoader({ __pipeelo: true, type: 'close' });
   const name = (config?.name ?? '').trim() || STR.brandFallback;
   const logo = typeof config?.logo === 'string' ? config.logo.trim() : '';
+  const aiAuthor = config?.show_ai === true ? authorFromApi({ type: 'ai', name: config.ai_name }) : null;
 
   useEffect(() => {
     if (!config || isEmbedded()) return;
@@ -297,6 +298,7 @@ export function App({ params }: { params: PanelParams }) {
             state={chat.state}
             open={open}
             typing={chat.typing}
+            typingAuthor={chat.typingAuthor ?? (chat.awaitingReply ? aiAuthor : null)}
             welcome={config?.welcome_message ?? null}
             historyError={chat.historyError}
             loadingOlder={chat.loadingOlder}
