@@ -25,6 +25,11 @@ export interface ApiReplyTo {
   text: string | null;
 }
 
+export interface ApiAuthor {
+  type: 'ai' | 'attendant' | 'company';
+  name: string;
+}
+
 export interface ApiMessage {
   message_id: string;
   chat_id: string;
@@ -44,6 +49,7 @@ export interface ApiMessage {
   filename?: string | null;
   peaks?: number[] | null;
   reply_to?: ApiReplyTo | null;
+  author?: ApiAuthor | null;
   media_url: string | null;
   download_url?: string | null;
   from: MessageFrom;

@@ -442,6 +442,48 @@ button {
   margin-bottom: 12px;
 }
 
+.msg-author {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: var(--pip-bubble-maxw);
+  margin: 0 0 4px 2px;
+  font-size: var(--pip-fs-btn);
+  line-height: 1.35;
+  color: var(--pip-text-strong);
+}
+
+.msg-author-name {
+  overflow: hidden;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.msg-author-role {
+  white-space: nowrap;
+}
+
+.msg-author-ai {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--pip-bubble-theirs);
+  box-shadow: var(--pip-bubble-shadow);
+  font-size: var(--pip-fs-meta);
+  font-weight: 600;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 .msg-bubble {
   position: relative;
   display: flow-root;

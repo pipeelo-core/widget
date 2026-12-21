@@ -40,7 +40,9 @@ de verdade e dirigir por CDP.
    (a env vence o `.env.local`; `npm run build` puro restaura o build normal).
    `VITE_SOKETI_HOST=127.0.0.1 VITE_SOKETI_PORT=<porta fechada> VITE_SOKETI_TLS=false`
    evita abrir socket no Soketi de produção — sem nunca conectar, a faixa
-   "reconectando" não aparece.
+   "reconectando" não aparece. Para dirigir eventos do socket (digitando,
+   mensagem ao vivo), aponte `VITE_SOKETI_PORT` para a porta do próprio server
+   com o Soketi fake do passo 7.
 3. **Chrome headless**: `google-chrome --headless=new --no-sandbox --disable-gpu
    --no-first-run --user-data-dir=<tmp> --remote-debugging-port=9377
    --remote-allow-origins='*'
@@ -60,6 +62,20 @@ de verdade e dirigir por CDP.
    same-origin no smoke → `iframe.contentDocument` acessível p/ rects e
    asserts. Texto: focar por toque + `Input.insertText`.
 6. **Screenshots**: `Page.captureScreenshot` (dá pra Read como imagem).
+7. **Soketi fake** (sem deps — o repo não tem `ws`): no mesmo server, tratar
+   o `upgrade` em `/app/{key}` (o pusher-js conecta em
+   `ws://host:porta/app/{key}?protocol=7…`): responder `101` com
+   `Sec-WebSocket-Accept` = base64(sha1(key + GUID do RFC 6455)), ler frames
+   do cliente (sempre mascarados; opcode 1 texto, 8 close, 9 ping) e escrever
+   frames de texto sem máscara (`0x81` + tamanho 7/16/64 bits). Protocolo
+   Pusher: ao conectar, `pusher:connection_established` com `data` string
+   `{"socket_id","activity_timeout"}`; `pusher:subscribe` →
+   `pusher_internal:subscription_succeeded` no mesmo `channel`;
+   `pusher:ping` → `pusher:pong`. Eventos saem como
+   `{event, channel, data: JSON.stringify(payload)}`. Expor
+   `POST /__emit {id, event, data}` que manda para os canais
+   `website-channel.{id}.*` inscritos (~60 linhas no total). O `/__log` ganha
+   `ws-connect`/`ws-subscribe` — prova que o socket subiu sem request extra.
 
 Script de referência da última rodada: server + cenários (mobile portrait com
 teclado simulado, landscape, desktop) ficaram no scratchpad da sessão — se
@@ -141,6 +157,24 @@ não existirem mais, reescrever seguindo os passos acima (~150 linhas).
   de meia tela no reveal. Id "closed" → welcome + chip; enviar abre chat novo
   sem refetch e o balão fica visível. "silentclose" → etiqueta imediata +
   exatamente 1 refetch, com o protocolo do servidor na etiqueta.
+- **Autor e digitando** (opção de identidade do canal): a mesma fixture em
+  três ids — sem `author` (base), com `author` (`company` "Site Alfa", 3× `ai`
+  "Lia" em 2 min, `attendant` "Ana" logo depois, imagem do "Bruno" como 1º do
+  grupo, interativa da Lia, emoji só) e com `author` malformado (`type`
+  desconhecido ou com maiúscula, `name` vazio/espaços/número, `null`, string,
+  `[]`, e `author` numa mensagem do cliente). Config com `show_ai: true,
+  ai_name: 'Lia'` só no id "com". Provas: print da base antes × depois
+  idêntico byte a byte (e o malformado igual à base); um `.msg-author` por
+  sequência, a sequência quebra na troca de autor; nome longo com
+  reticências no celular. Pelo Soketi fake: `typing` da IA com
+  `expires_in: 30` vivo aos 29,5s e fora aos 31s; pessoa com 8 fora aos 9s;
+  sem `author` igual a hoje (8s); `expires_in` inválido = 8s e 300 = teto de
+  30s; IA → pessoa = vale o último; mensagem da empresa apaga na hora.
+  `POST message` com `ai_replying: true` e `show_ai` → bolha com "Lia IA" na
+  hora; `typing` de pessoa por cima e, ao expirar, volta para a Lia. Leitor
+  de tela via `Accessibility.getFullAXTree` com o `frameId` do iframe:
+  "(inteligência artificial)" presente, a pílula "IA" e o "·" fora da árvore,
+  `status` com "Lia está digitando…".
 - **Boot frio com rede lenta** (latência percebida): perfil novo +
   `localStorage.clear()` + `Network.setCacheDisabled` +
   `Network.emulateNetworkConditions` (150ms/750kbps). Tap na bolha →
@@ -155,6 +189,12 @@ não existirem mais, reescrever seguindo os passos acima (~150 linhas).
 - Screenshot logo após abrir pode sair com o iframe "translúcido" — artefato
   do compositor headless no meio do fade; conferir `getComputedStyle(...).opacity`
   antes de acusar bug.
+- Print comparável byte a byte (antes × depois): datas fixas na fixture (o
+  chip "Hoje" muda), `prefers-reduced-motion: reduce` via
+  `Emulation.setEmulatedMedia` (congela os três pontos), esperar
+  `document.fonts.ready` e todas as `img` com `complete` antes de rolar ao
+  fim — a imagem que carrega depois do pin aumenta o `scrollHeight` sem
+  re-prender a lista, e o print sai em outra posição.
 - `pkill -f`/`pgrep -f` com o padrão literal mata o PRÓPRIO shell (a linha de
   comando contém o padrão) — usar `pgrep -f 'serve[r]\.mjs'` (colchete).
 - Cada cenário em aba nova (`/json/new`); localStorage persiste entre abas →
