@@ -30,6 +30,11 @@ export interface ApiAuthor {
   name: string;
 }
 
+export interface ApiAttendant {
+  name: string;
+  status: 'online' | 'paused' | 'away';
+}
+
 export interface ApiMessage {
   message_id: string;
   chat_id: string;
@@ -61,6 +66,7 @@ export interface ChatSummary {
   protocol: string | null;
   started_at: string | null;
   ended_at: string | null;
+  attendant?: ApiAttendant | null;
 }
 
 export interface HistoryPage {

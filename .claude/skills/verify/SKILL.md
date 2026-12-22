@@ -175,6 +175,24 @@ não existirem mais, reescrever seguindo os passos acima (~150 linhas).
   de tela via `Accessibility.getFullAXTree` com o `frameId` do iframe:
   "(inteligência artificial)" presente, a pílula "IA" e o "·" fora da árvore,
   `status` com "Lia está digitando…".
+- **Status do atendente**: `attendant` no chat aberto do bloco `chats`, decidido
+  pelo id ("-on", "-paused", "-away"; "-bad…" para valor desconhecido,
+  maiúscula, número, nome vazio, string, `[]` e `null`). Provas: sem o campo =
+  prints da base idênticos byte a byte; inválido = idem, comparando base × novo
+  na MESMA ordem de abas (a partir da 2ª aba o token já existe e a borda do
+  painel flutuante muda uns 40 px, com ou sem a mudança). Pelo Soketi fake:
+  `attendant-status` troca os 3 valores sem request; `author.status` de outro
+  dono em `message` e em `typing` troca o nome; colega sem `status`, autor
+  `company` e `typing` de outro `chat_id` não mexem; mensagem `ai` limpa;
+  `chat-closed` e POST com `chat_id` novo limpam; derrubar o socket com o
+  histórico já sem `attendant` limpa com 1 history. Histórico lento (corpo
+  montado na chegada do request e atraso de 1,5s só na resposta), em página
+  antiga e em reconexão: evento, mensagem de outro dono ou da IA no meio
+  ficam; sem nada no meio, vale a resposta. `show_ai` desligado: `POST message`
+  com `ai_replying: true` limpa, a resposta `company` não traz de volta, e
+  `false` mantém. Nome longo + "Encerrar" em
+  390, 360 e 320 px: altura do cabeçalho igual à da base, status inteiro e
+  reticências só no nome. Leitor de tela: `status` `polite`, sem o "·".
 - **Boot frio com rede lenta** (latência percebida): perfil novo +
   `localStorage.clear()` + `Network.setCacheDisabled` +
   `Network.emulateNetworkConditions` (150ms/750kbps). Tap na bolha →
