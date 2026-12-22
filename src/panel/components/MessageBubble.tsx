@@ -1,3 +1,4 @@
+import { useState } from 'preact/hooks';
 import type { ApiAuthor, ApiItem } from '../api/types';
 import { isEmojiOnly, parseMessage, type Block } from '../lib/format';
 import { STR } from '../lib/strings';
@@ -46,9 +47,23 @@ function TextualContent({ message, blocks }: { message: ChatMessage; blocks: Blo
   return <RichText blocks={blocks} />;
 }
 
+function AttendantAvatar({ name, url }: { name: string; url?: string }) {
+  const [failedUrl, setFailedUrl] = useState('');
+  return (
+    <span class="msg-author-avatar" aria-hidden="true">
+      {url && url !== failedUrl ? (
+        <img key={url} src={url} alt="" loading="lazy" decoding="async" onError={() => setFailedUrl(url)} />
+      ) : (
+        Array.from(name)[0]?.toUpperCase()
+      )}
+    </span>
+  );
+}
+
 export function AuthorLabel({ author }: { author: ApiAuthor }) {
   return (
     <div class="msg-author">
+      {author.type === 'attendant' && <AttendantAvatar name={author.name} url={author.avatar_url} />}
       <span class="msg-author-name">{author.name}</span>
       {author.type === 'ai' && (
         <>

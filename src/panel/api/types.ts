@@ -28,6 +28,7 @@ export interface ApiReplyTo {
 export interface ApiAuthor {
   type: 'ai' | 'attendant' | 'company';
   name: string;
+  avatar_url?: string;
 }
 
 export interface ApiAttendant {
