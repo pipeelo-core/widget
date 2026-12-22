@@ -196,7 +196,7 @@ não existirem mais, reescrever seguindo os passos acima (~150 linhas).
 - **Foto do atendente** (`author.avatar_url`): a URL precisa ser `https`, então a
   imagem sai por `Fetch.enable` + `Fetch.fulfillRequest` no CDP (200, 403 e com
   atraso; a lista de URLs pedidas prova 1 download por foto). Provas: sem
-  `author`, e com `ai`/`company` mesmo trazendo `avatar_url`, prints da base
+  `author`, e com `company` mesmo trazendo `avatar_url`, prints da base
   idênticos byte a byte; valor inválido (`http:`, `data:`, `javascript:`,
   número, `null`, vazio, objeto, lista, caminho relativo, espaço antes) = print
   igual ao do atendente sem foto e nenhum download; 403 → inicial, sem novo
@@ -205,6 +205,14 @@ não existirem mais, reescrever seguindo os passos acima (~150 linhas).
   círculo inteiro, reticências só no nome; leitor de tela sem a imagem e sem a
   inicial solta. Duas pessoas de mesmo nome em seguida: fotos diferentes = 2
   sequências, cada uma com a sua; mesma foto com assinatura nova = 1.
+- **Foto da IA** (`author.avatar_url` no tipo `ai` e `ai_avatar_url` na config):
+  mesma técnica da foto do atendente. Sem foto ou com valor inválido = print
+  igual ao da IA sem o campo (sem círculo, sem inicial) e nenhum download; 403 →
+  inicial com a pílula "IA". `POST message` com `ai_replying: true`: com
+  `ai_avatar_url`, foto na bolha de espera sem baixar de novo; sem ele, só nome e
+  pílula; `show_ai` desligado, só os pontos, mesmo com `ai_avatar_url`.
+  Atendente e IA alternando (balões e digitando, IA com e sem foto): cada um com
+  a sua, a IA nunca com a do atendente.
 - **Boot frio com rede lenta** (latência percebida): perfil novo +
   `localStorage.clear()` + `Network.setCacheDisabled` +
   `Network.emulateNetworkConditions` (150ms/750kbps). Tap na bolha →

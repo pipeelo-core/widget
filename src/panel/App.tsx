@@ -225,7 +225,10 @@ export function App({ params }: { params: PanelParams }) {
   const close = () => postToLoader({ __pipeelo: true, type: 'close' });
   const name = (config?.name ?? '').trim() || STR.brandFallback;
   const logo = typeof config?.logo === 'string' ? config.logo.trim() : '';
-  const aiAuthor = config?.show_ai === true ? authorFromApi({ type: 'ai', name: config.ai_name }) : null;
+  const aiAuthor =
+    config?.show_ai === true
+      ? authorFromApi({ type: 'ai', name: config.ai_name, avatar_url: config.ai_avatar_url })
+      : null;
 
   useEffect(() => {
     if (!config || isEmbedded()) return;

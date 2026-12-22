@@ -47,7 +47,7 @@ function TextualContent({ message, blocks }: { message: ChatMessage; blocks: Blo
   return <RichText blocks={blocks} />;
 }
 
-function AttendantAvatar({ name, url }: { name: string; url?: string }) {
+function AuthorAvatar({ name, url }: { name: string; url?: string }) {
   const [failedUrl, setFailedUrl] = useState('');
   return (
     <span class="msg-author-avatar" aria-hidden="true">
@@ -63,7 +63,9 @@ function AttendantAvatar({ name, url }: { name: string; url?: string }) {
 export function AuthorLabel({ author }: { author: ApiAuthor }) {
   return (
     <div class="msg-author">
-      {author.type === 'attendant' && <AttendantAvatar name={author.name} url={author.avatar_url} />}
+      {(author.type === 'attendant' || (author.type === 'ai' && author.avatar_url)) && (
+        <AuthorAvatar name={author.name} url={author.avatar_url} />
+      )}
       <span class="msg-author-name">{author.name}</span>
       {author.type === 'ai' && (
         <>
