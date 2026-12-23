@@ -161,6 +161,7 @@ export function useChat(
     const request = ++historyRequestRef.current;
     const live = stateRef.current.historyLoaded;
     const known = stateRef.current.byId;
+    const before = stateRef.current.chats;
     const fetchPage = (cursor: string | null, first: boolean): Promise<void> =>
       fetchHistory(identifier, externalId, cursor).then((page): Promise<void> | undefined => {
         if (request !== historyRequestRef.current) return undefined;
@@ -168,6 +169,7 @@ export function useChat(
           type: 'history/replace',
           items: page.data,
           chats: page.chats,
+          before,
           nextCursor: page.next_cursor,
         });
         const companyBefore = newestCompanyRef.current;
@@ -214,15 +216,17 @@ export function useChat(
           if (item.from === 'company') clearTyping();
           dispatch({ type: 'socket/received', item });
         },
-        onTyping: (author, expiresIn) => {
+        onTyping: (chatId, author, expiresIn) => {
           const ttl =
             typeof expiresIn === 'number' && expiresIn > 0
               ? Math.min(expiresIn * 1000, AWAIT_REPLY_MS)
               : TYPING_TTL_MS;
           setTyping({ author: authorFromApi(author) });
+          dispatch({ type: 'typing/received', chatId, author });
           window.clearTimeout(typingTimerRef.current);
           typingTimerRef.current = window.setTimeout(() => setTyping(null), ttl);
         },
+        onAttendantStatus: (attendant) => dispatch({ type: 'attendant/changed', attendant }),
         onChatClosed: (event) => {
           clearTyping();
           dispatch({
@@ -346,7 +350,10 @@ export function useChat(
             messageId: outcome.messageId ?? localId,
             chatId: outcome.chatId,
           });
-          if (outcome.aiReplying && newestCompanyRef.current === companyBefore) awaitReply();
+          if (outcome.aiReplying && newestCompanyRef.current === companyBefore) {
+            awaitReply();
+            dispatch({ type: 'attendant/changed', attendant: null });
+          }
           if (!sentFrom || !outcome.chatId || outcome.chatId === sentFrom) return;
           if (stateRef.current.chats.get(sentFrom)?.endedAt) return;
           dispatch({
@@ -487,7 +494,7 @@ export function useChat(
   );
 
   const loadOlder = useCallback(() => {
-    const cursor = stateRef.current.nextCursor;
+    const { nextCursor: cursor, chats: before } = stateRef.current;
     if (!cursor || loadingOlderRef.current) return;
     loadingOlderRef.current = true;
     setLoadingOlder(true);
@@ -497,6 +504,7 @@ export function useChat(
           type: 'history/prependOlder',
           items: page.data,
           chats: page.chats,
+          before,
           nextCursor: page.next_cursor,
         });
       })

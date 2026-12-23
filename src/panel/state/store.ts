@@ -1,4 +1,4 @@
-import type { ApiAuthor, ApiContact, ApiItem, ApiLink, ApiMessage, ChatSummary } from '../api/types';
+import type { ApiAttendant, ApiAuthor, ApiContact, ApiItem, ApiLink, ApiMessage, ChatSummary } from '../api/types';
 import { PEAK_COUNT } from '../lib/wave';
 
 export type SendStatus = 'sending' | 'sent' | 'failed';
@@ -61,6 +61,7 @@ export interface ChatMessage {
 export interface ChatMeta {
   protocol: string | null;
   endedAt: string | null;
+  attendant: ApiAttendant | null;
 }
 
 export interface ChatState {
@@ -162,6 +163,14 @@ export function authorFromApi(raw: unknown): ApiAuthor | null {
   return { type, name: trimmed };
 }
 
+function attendantFromApi(raw: unknown): ApiAttendant | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const { name, status } = raw as { name?: unknown; status?: unknown };
+  const trimmed = typeof name === 'string' ? name.trim() : '';
+  if (!trimmed || (status !== 'online' && status !== 'paused' && status !== 'away')) return null;
+  return { name: trimmed, status };
+}
+
 function pixFromApi(item: ApiMessage): PixDetails | null {
   if ((item.type || '').toLowerCase() !== 'order_details') return null;
   if (typeof item.code !== 'string' || !item.code) return null;
@@ -239,13 +248,20 @@ function absorb(byId: Map<string, ChatMessage>, item: ApiMessage): void {
   upsert(byId, fromApi(item), local && sameFile(local, item) ? local.id : undefined);
 }
 
-function mergeChats(chats: Map<string, ChatMeta>, summaries: ChatSummary[]): Map<string, ChatMeta> {
+function mergeChats(
+  chats: Map<string, ChatMeta>,
+  summaries: ChatSummary[],
+  before: Map<string, ChatMeta>
+): Map<string, ChatMeta> {
   const merged = new Map(chats);
   for (const summary of summaries) {
     const current = merged.get(summary.chat_id);
+    const known = current?.attendant ?? null;
+    const changed = known !== (before.get(summary.chat_id)?.attendant ?? null);
     merged.set(summary.chat_id, {
       protocol: summary.protocol ?? current?.protocol ?? null,
       endedAt: summary.ended_at ?? current?.endedAt ?? null,
+      attendant: changed ? known : attendantFromApi(summary.attendant),
     });
   }
   return merged;
@@ -291,6 +307,25 @@ export function openChatId(state: ChatState): string | null {
   return newest !== null && isOpen(state.chats, newest) ? newest : null;
 }
 
+export function openAttendant(state: ChatState): ApiAttendant | null {
+  return state.chats.get(openChatId(state) ?? '')?.attendant ?? null;
+}
+
+function withAttendant(state: ChatState, chatId: string | null, attendant: ApiAttendant | null): ChatState {
+  if (chatId === null || chatId !== openChatId(state)) return state;
+  const current = openAttendant(state);
+  if (current?.name === attendant?.name && current?.status === attendant?.status) return state;
+  const chats = new Map(state.chats);
+  chats.set(chatId, { protocol: null, endedAt: null, ...state.chats.get(chatId), attendant });
+  return { ...state, chats };
+}
+
+function withSpeaker(state: ChatState, chatId: string, author: unknown): ChatState {
+  const { type, status } = (author ?? {}) as { type?: unknown; status?: unknown };
+  if (type !== 'ai' && status == null) return state;
+  return withAttendant(state, chatId, attendantFromApi(author));
+}
+
 export function hasPendingSend(state: ChatState): boolean {
   for (const message of state.byId.values()) {
     if (message.status === 'sending') return true;
@@ -309,8 +344,8 @@ export function replyTarget(state: ChatState, id: string | null): ReplyTo | null
 }
 
 export type ChatAction =
-  | { type: 'history/replace'; items: ApiMessage[]; chats: ChatSummary[]; nextCursor: string | null }
-  | { type: 'history/prependOlder'; items: ApiMessage[]; chats: ChatSummary[]; nextCursor: string | null }
+  | { type: 'history/replace'; items: ApiMessage[]; chats: ChatSummary[]; before: ChatState['chats']; nextCursor: string | null }
+  | { type: 'history/prependOlder'; items: ApiMessage[]; chats: ChatSummary[]; before: ChatState['chats']; nextCursor: string | null }
   | { type: 'history/reveal' }
   | { type: 'send/optimistic'; message: ChatMessage }
   | { type: 'send/confirmed'; localId: string; messageId: string; chatId: string | null }
@@ -318,6 +353,8 @@ export type ChatAction =
   | { type: 'send/retry'; localId: string; createdAt: string }
   | { type: 'interactive/select'; messageId: string; value: string }
   | { type: 'socket/received'; item: ApiMessage }
+  | { type: 'typing/received'; chatId: string; author: unknown }
+  | { type: 'attendant/changed'; attendant: unknown }
   | { type: 'chat/closed'; chatId: string; endedAt: string | null; protocol: string | null };
 
 export function chatReducer(state: ChatState, action: ChatAction): ChatState {
@@ -327,7 +364,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
       for (const item of action.items) absorb(byId, item);
       return withAnchor(
         rebuild(state, byId, {
-          chats: mergeChats(state.chats, action.chats),
+          chats: mergeChats(state.chats, action.chats, action.before),
           nextCursor: state.historyLoaded ? state.nextCursor : action.nextCursor,
           historyLoaded: true,
         })
@@ -338,7 +375,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
       const byId = new Map(state.byId);
       for (const item of action.items) upsert(byId, fromApi(item));
       return rebuild(state, byId, {
-        chats: mergeChats(state.chats, action.chats),
+        chats: mergeChats(state.chats, action.chats, action.before),
         nextCursor: action.nextCursor,
       });
     }
@@ -349,8 +386,15 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
     case 'socket/received': {
       const byId = new Map(state.byId);
       absorb(byId, action.item);
-      return withAnchor(rebuild(state, byId));
+      const next = withAnchor(rebuild(state, byId));
+      return action.item.from === 'company' ? withSpeaker(next, action.item.chat_id, action.item.author) : next;
     }
+
+    case 'typing/received':
+      return withSpeaker(state, action.chatId, action.author);
+
+    case 'attendant/changed':
+      return withAttendant(state, openChatId(state), attendantFromApi(action.attendant));
 
     case 'send/optimistic': {
       const byId = new Map(state.byId);
@@ -404,6 +448,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
       chats.set(action.chatId, {
         protocol: action.protocol ?? current?.protocol ?? null,
         endedAt: action.endedAt ?? current?.endedAt ?? null,
+        attendant: null,
       });
       return { ...state, chats };
     }

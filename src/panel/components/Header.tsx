@@ -1,5 +1,6 @@
 import type { Ref } from 'preact';
 import { useRef, useState } from 'preact/hooks';
+import type { ApiAttendant } from '../api/types';
 import { STR } from '../lib/strings';
 import { CloseIcon } from './icons';
 
@@ -44,6 +45,7 @@ export function Header(props: {
   logo: string;
   brandGradient: boolean;
   loading: boolean;
+  attendant: ApiAttendant | null;
   showEnd: boolean;
   onEnd(): void;
   endRef: Ref<HTMLButtonElement>;
@@ -70,6 +72,17 @@ export function Header(props: {
         ) : (
           <span class="header-name">{props.name}</span>
         )}
+        <div role="status">
+          {props.attendant && (
+            <span class={'header-status header-status--' + props.attendant.status}>
+              <span class="header-status-name">{props.attendant.name}</span>
+              <span>
+                <span aria-hidden="true">· </span>
+                {STR.attendantStatus[props.attendant.status]}
+              </span>
+            </span>
+          )}
+        </div>
       </div>
       {props.showEnd && (
         <button

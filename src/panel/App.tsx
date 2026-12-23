@@ -18,7 +18,7 @@ import { dismissKeyboardOnTapOutside } from './lib/keyboard';
 import { missingPreChatFields } from './lib/pre-chat';
 import { STR } from './lib/strings';
 import { dismissPush, enablePush, ensureSubscribed, isPushDismissed, isPushEligible, syncPush } from './push';
-import { authorFromApi, hasPendingSend, openChatId } from './state/store';
+import { authorFromApi, hasPendingSend, openAttendant, openChatId } from './state/store';
 import { useChat } from './state/useChat';
 import { draggingFiles } from './state/useFileDrop';
 
@@ -278,6 +278,7 @@ export function App({ params }: { params: PanelParams }) {
         logo={logo}
         brandGradient={brand}
         loading={configLoading && !config}
+        attendant={openAttendant(chat.state)}
         showEnd={canEnd}
         onEnd={() => setEndFor(openId)}
         endRef={endRef}

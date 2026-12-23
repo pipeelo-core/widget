@@ -102,6 +102,7 @@ export const STR = {
   aiBadge: 'IA',
   aiAuthor: '(inteligência artificial)',
   attendant: 'Atendente',
+  attendantStatus: { online: 'online', paused: 'em pausa', away: 'ausente' },
   viewOptions: 'Ver opções',
   closeSheet: 'Fechar',
   copyCode: 'Copiar código',
