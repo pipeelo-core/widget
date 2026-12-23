@@ -12,6 +12,7 @@ export interface WidgetConfig {
   push_public_key?: string | null;
   show_ai?: boolean | null;
   ai_name?: string | null;
+  ai_avatar_url?: string | null;
 }
 
 export type DisplayMode = 'floating' | 'fullscreen';
