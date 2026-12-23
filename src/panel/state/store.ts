@@ -249,6 +249,15 @@ function absorb(byId: Map<string, ChatMessage>, item: ApiMessage): void {
   upsert(byId, fromApi(item), local && sameFile(local, item) ? local.id : undefined);
 }
 
+function sameMeta(a: ChatMeta, b: ChatMeta): boolean {
+  return (
+    a.protocol === b.protocol &&
+    a.endedAt === b.endedAt &&
+    a.attendant?.name === b.attendant?.name &&
+    a.attendant?.status === b.attendant?.status
+  );
+}
+
 function mergeChats(
   chats: Map<string, ChatMeta>,
   summaries: ChatSummary[],
@@ -257,13 +266,13 @@ function mergeChats(
   const merged = new Map(chats);
   for (const summary of summaries) {
     const current = merged.get(summary.chat_id);
-    const known = current?.attendant ?? null;
-    const changed = known !== (before.get(summary.chat_id)?.attendant ?? null);
-    merged.set(summary.chat_id, {
+    const changed = current !== before.get(summary.chat_id);
+    const next: ChatMeta = {
       protocol: summary.protocol ?? current?.protocol ?? null,
       endedAt: summary.ended_at ?? current?.endedAt ?? null,
-      attendant: changed ? known : attendantFromApi(summary.attendant),
-    });
+      attendant: changed ? (current?.attendant ?? null) : attendantFromApi(summary.attendant),
+    };
+    if (!current || !sameMeta(current, next)) merged.set(summary.chat_id, next);
   }
   return merged;
 }
@@ -314,8 +323,6 @@ export function openAttendant(state: ChatState): ApiAttendant | null {
 
 function withAttendant(state: ChatState, chatId: string | null, attendant: ApiAttendant | null): ChatState {
   if (chatId === null || chatId !== openChatId(state)) return state;
-  const current = openAttendant(state);
-  if (current?.name === attendant?.name && current?.status === attendant?.status) return state;
   const chats = new Map(state.chats);
   chats.set(chatId, { protocol: null, endedAt: null, ...state.chats.get(chatId), attendant });
   return { ...state, chats };
