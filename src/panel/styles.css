@@ -39,6 +39,7 @@
   --pip-icon-doc: 20px;
   --pip-icon-close: 20px;
   --pip-avatar: 38px;
+  --pip-author-avatar: 20px;
   --pip-bubble-maxw: 88%;
   --pip-bubble-pad: 7px 10px 8px;
   --pip-bubble-pad-panel: 5px 6px 6px;
@@ -503,6 +504,27 @@ button {
   font-size: var(--pip-fs-btn);
   line-height: 1.35;
   color: var(--pip-text-strong);
+}
+
+.msg-author-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--pip-author-avatar);
+  height: var(--pip-author-avatar);
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--pip-bubble-theirs);
+  box-shadow: var(--pip-bubble-shadow);
+  font-size: var(--pip-fs-meta);
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.msg-author-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .msg-author-name {
@@ -1607,6 +1629,7 @@ a:focus-visible {
   --pip-icon-doc: 24px;
   --pip-icon-close: 24px;
   --pip-avatar: 42px;
+  --pip-author-avatar: 24px;
   --pip-bubble-maxw: 88%;
   --pip-bubble-pad: 8px 11px 9px;
   --pip-bubble-pad-panel: 6px 8px 7px;

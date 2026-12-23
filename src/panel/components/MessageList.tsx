@@ -66,6 +66,7 @@ function buildSections(state: ChatState, visible: string[]): DaySection[] {
       previous.from === message.from &&
       previous.author?.type === message.author?.type &&
       previous.author?.name === message.author?.name &&
+      previous.author?.avatar_url?.split('?')[0] === message.author?.avatar_url?.split('?')[0] &&
       dayKey(previous.createdAt) === key &&
       (message.chatId === null || previous.chatId === null || previous.chatId === message.chatId) &&
       (Date.parse(message.createdAt) || 0) - (Date.parse(previous.createdAt) || 0) < GROUP_WINDOW_MS;

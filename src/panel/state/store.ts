@@ -157,10 +157,11 @@ function replyToFromApi(raw: ApiMessage['reply_to']): ReplyTo | null {
 
 export function authorFromApi(raw: unknown): ApiAuthor | null {
   if (!raw || typeof raw !== 'object') return null;
-  const { type, name } = raw as { type?: unknown; name?: unknown };
+  const { type, name, avatar_url } = raw as { type?: unknown; name?: unknown; avatar_url?: unknown };
   const trimmed = typeof name === 'string' ? name.trim() : '';
   if (!trimmed || (type !== 'ai' && type !== 'attendant' && type !== 'company')) return null;
-  return { type, name: trimmed };
+  const photo = typeof avatar_url === 'string' && /^https:\/\//i.test(avatar_url) ? avatar_url : undefined;
+  return { type, name: trimmed, avatar_url: photo };
 }
 
 function attendantFromApi(raw: unknown): ApiAttendant | null {

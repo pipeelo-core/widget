@@ -193,6 +193,18 @@ não existirem mais, reescrever seguindo os passos acima (~150 linhas).
   `false` mantém. Nome longo + "Encerrar" em
   390, 360 e 320 px: altura do cabeçalho igual à da base, status inteiro e
   reticências só no nome. Leitor de tela: `status` `polite`, sem o "·".
+- **Foto do atendente** (`author.avatar_url`): a URL precisa ser `https`, então a
+  imagem sai por `Fetch.enable` + `Fetch.fulfillRequest` no CDP (200, 403 e com
+  atraso; a lista de URLs pedidas prova 1 download por foto). Provas: sem
+  `author`, e com `ai`/`company` mesmo trazendo `avatar_url`, prints da base
+  idênticos byte a byte; valor inválido (`http:`, `data:`, `javascript:`,
+  número, `null`, vazio, objeto, lista, caminho relativo, espaço antes) = print
+  igual ao do atendente sem foto e nenhum download; 403 → inicial, sem novo
+  `history`; imagem lenta não muda `scrollHeight`; no digitando, trocar de
+  pessoa com a segunda foto lenta não mostra a anterior; nome longo em 390 px:
+  círculo inteiro, reticências só no nome; leitor de tela sem a imagem e sem a
+  inicial solta. Duas pessoas de mesmo nome em seguida: fotos diferentes = 2
+  sequências, cada uma com a sua; mesma foto com assinatura nova = 1.
 - **Boot frio com rede lenta** (latência percebida): perfil novo +
   `localStorage.clear()` + `Network.setCacheDisabled` +
   `Network.emulateNetworkConditions` (150ms/750kbps). Tap na bolha →
@@ -215,6 +227,9 @@ não existirem mais, reescrever seguindo os passos acima (~150 linhas).
   re-prender a lista, e o print sai em outra posição.
 - `pkill -f`/`pgrep -f` com o padrão literal mata o PRÓPRIO shell (a linha de
   comando contém o padrão) — usar `pgrep -f 'serve[r]\.mjs'` (colchete).
+- Cenários em paralelo: um id de canal por aba (o `/__emit` vai para todas as
+  abas do mesmo id), um `Target.createBrowserContext` por aba e
+  `caret-color: transparent` na textarea (o cursor piscando muda o print).
 - Cada cenário em aba nova (`/json/new`); localStorage persiste entre abas →
   cenários seguintes exercitam o boot de visitante recorrente (iframe já no
   load), o que é desejável.
